@@ -66,7 +66,7 @@ def start_ffmpeg(infile: Path, outfile: Path):
 
 
 def set_progress(line: str, dur, pbar):
-    if not line.startswith("out_time_ms="):
+    if not pbar or not line.startswith("out_time_ms="):
         return
     try:
         us = int(line.split('=')[1])
