@@ -10,8 +10,8 @@
 ## 应用
 有两种命令行调用。当模块导入挑着用也没问题，只是没必要。
 
-- `cmps_hevc_crf18 [-d SRCDIR] [-o OUTDIR] [-f EXT1] [-f EXT2] [-r] [-s]`
-- `cmps_hevc_crf18 [-r] [-s] [-o OUTDIR] files`
+- `cmps_hevc_crf18 [-d SRCDIR] [-o OUTDIR] [-f EXT1] [-f EXT2] [-r | -k] [-s]`
+- `cmps_hevc_crf18 [-r | -k] [-s] [-o OUTDIR] files`
 
 剩下的直接翻译 argparse 帮助文本得了：
 ```
@@ -25,9 +25,12 @@
   -d, --dir SRCDIR      源文件夹（会在里面搜索指定后缀的文件，与 files 互斥）
   -o, --outdir OUTDIR   输出文件夹（默认原地，跟 -d 合用会保留相对路径）
   -f, --ext EXTENSIONS  指定的后缀名（.mp4 和 mp4 均可，可重复指定多个后缀，不区分大小写）
-  -r, --rm-original     跑完是否把原文件删了
+  -r, --rm-original     始终使用转码结果，并删除原文件
+  -k, --keep-both       同时保留原文件和转码结果（路径冲突时重命名原文件）
   -s, --silent          静默（不显示进度条）
 ```
+
+默认只保留体积较小的一版；体积相同时保留原文件。`-r` 和 `-k` 互斥。
 
 ## 背景
 实际就是命令行：
