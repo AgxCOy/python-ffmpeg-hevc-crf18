@@ -28,20 +28,38 @@ def make_output_path(infile: Path, outdir: Path = None, relroot: str = None):
     return outdir / rel_path
 
 
-def resolve_output(infile: Path, outfile: Path, rm_original: bool = False):
+def resolve_output(
+        infile: Path, outfile: Path, rm_original: bool = False,
+        keep_both: bool = False):
     final_out = outfile.with_name(
         outfile.name.replace(".hevc.mp4", ".mp4"))
     is_path_conflict = final_out.resolve() == infile.resolve()
-    if is_path_conflict:
-        logger.warning("Path conflict!")
-        logger.debug(f"  original: {infile}")
-        logger.debug(f"  conflict: {outfile.name} -> {final_out.name}")
-        if not rm_original:
+
+    if keep_both:
+        if is_path_conflict:
+            backup = infile.with_stem(infile.stem + '.bak')
+            if backup.exists():
+                raise FileExistsError(
+                    f"Cannot keep both; backup already exists: {backup}")
+            logger.warning("Path conflict!")
+            logger.debug(f"  original: {infile}")
+            logger.debug(f"  conflict: {outfile.name} -> {final_out.name}")
             logger.debug("Renaming original to avoid overwriting.")
-            infile.rename(infile.with_stem(infile.stem + '.bak'))
+            infile.rename(backup)
+        logger.info(f"Resolved output: {final_out}")
+        outfile.replace(final_out)
+        return
+
+    if not rm_original and outfile.stat().st_size >= infile.stat().st_size:
+        logger.info("Keeping original; encoded output is not smaller.")
+        outfile.unlink()
+        return
+
+    if rm_original:
+        logger.debug("Remove original after encoding.")
     logger.info(f"Resolved output: {final_out}")
     outfile.replace(final_out)
-    if rm_original and not is_path_conflict:
+    if not is_path_conflict:
         logger.debug(f"Remove original: {infile}")
         infile.unlink()
 
@@ -58,9 +76,15 @@ def parse_args():
     parser.add_argument('-f', '--ext', dest='extensions', action='append',
                         default=[],
                         help='Extensions to search for. Can be repeated.')
-    parser.add_argument('-r', '--rm-original', dest='remove_original',
-                        action='store_true',
-                        help='Remove original after encoding')
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument(
+        '-r', '--rm-original', dest='remove_original',
+        action='store_true',
+        help='Always use encoded output and remove original')
+    output_group.add_argument(
+        '-k', '--keep-both', dest='keep_both',
+        action='store_true',
+        help='Keep original and encoded output')
     parser.add_argument('-s', '--silent', dest='silent',
                         action='store_true',
                         help='Keep silent (no progress bar)')
@@ -108,7 +132,8 @@ def main():
         delta = (osize - isize) / 1024 ** 2
         logger.info(f"Δ: {delta:+.2f} MB"
                     f" ({format_size(isize)} -> {format_size(osize)})")
-        resolve_output(infile, outfile, args.remove_original)
+        resolve_output(
+            infile, outfile, args.remove_original, args.keep_both)
 
 
 if __name__ == '__main__':
